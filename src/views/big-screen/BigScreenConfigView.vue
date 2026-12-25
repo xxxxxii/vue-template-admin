@@ -12,6 +12,14 @@ import {
 } from "vue";
 import { useRouter } from "vue-router";
 import { ElMessage, ElMessageBox } from "element-plus";
+
+/** 配置页消息提示限定自身弹层样式，避免影响全局 ElMessage */
+const configMessage = {
+  success: (message: string) => ElMessage({ message, type: "success", customClass: "bs-config-popper" }),
+  warning: (message: string) => ElMessage({ message, type: "warning", customClass: "bs-config-popper" }),
+  error: (message: string) => ElMessage({ message, type: "error", customClass: "bs-config-popper" }),
+  info: (message: string) => ElMessage({ message, type: "info", customClass: "bs-config-popper" }),
+};
 import {
   ArrowRight,
   Bottom,
@@ -308,11 +316,11 @@ function collectScreens(): BigScreen[] | null {
 
   const name = draft.value.name.trim();
   if (!name) {
-    ElMessage.warning("大屏名称不能为空");
+    configMessage.warning("大屏名称不能为空");
     return null;
   }
   if (screens.some((screen) => screen.id !== draft.value?.id && screen.name.trim() === name)) {
-    ElMessage.warning("大屏名称已存在");
+    configMessage.warning("大屏名称已存在");
     return null;
   }
 
@@ -348,11 +356,11 @@ async function runPersist(
   saving.value = true;
   try {
     const synced = await action();
-    if (synced) ElMessage.success(successMessage);
-    else ElMessage.warning(`${successMessage}，已保存到本地缓存，但未能同步 screens.json`);
+    if (synced) configMessage.success(successMessage);
+    else configMessage.warning(`${successMessage}，已保存到本地缓存，但未能同步 screens.json`);
     return true;
   } catch (error) {
-    ElMessage.error(`保存失败：${getErrorMessage(error)}`);
+    configMessage.error(`保存失败：${getErrorMessage(error)}`);
     return false;
   } finally {
     saving.value = false;
@@ -399,10 +407,11 @@ async function handleDeleteScreen(): Promise<void> {
         confirmButtonText: "删除",
         cancelButtonText: "取消",
         type: "warning",
+        customClass: "bs-config-popper",
       },
     );
   } catch (error) {
-    if (!isDialogCancel(error)) ElMessage.error(getErrorMessage(error));
+    if (!isDialogCancel(error)) configMessage.error(getErrorMessage(error));
     return;
   }
 
@@ -415,7 +424,7 @@ async function handleDeleteScreen(): Promise<void> {
 
 async function handleSave(): Promise<void> {
   if (!draft.value) {
-    ElMessage.warning("请先选择或新建大屏");
+    configMessage.warning("请先选择或新建大屏");
     return;
   }
   const screens = collectScreens();
@@ -458,11 +467,12 @@ async function handleCreateVersion(): Promise<void> {
             return "版本号已存在";
           return true;
         },
+        customClass: "bs-config-popper",
       },
     );
     versionName = result.value.trim();
   } catch (error) {
-    if (!isDialogCancel(error)) ElMessage.error(getErrorMessage(error));
+    if (!isDialogCancel(error)) configMessage.error(getErrorMessage(error));
     return;
   }
 
@@ -470,7 +480,7 @@ async function handleCreateVersion(): Promise<void> {
   switchScreenVersion(draft.value, versionName);
   replaceDraftInList();
   resetSelection();
-  ElMessage.success(`已创建版本 ${versionName}，编辑后请保存并发布`);
+  configMessage.success(`已创建版本 ${versionName}，编辑后请保存并发布`);
 }
 
 function handleEditVersion(version: string): void {
@@ -493,7 +503,7 @@ async function publishVersion(version: string): Promise<void> {
 async function enableVersion(version: string): Promise<void> {
   if (!draft.value) return;
   if (!markVersionEnabled(draft.value, version)) {
-    ElMessage.warning(`版本 ${version} 尚未发布，请先发布`);
+    configMessage.warning(`版本 ${version} 尚未发布，请先发布`);
     return;
   }
   replaceDraftInList();
@@ -506,7 +516,7 @@ async function enableVersion(version: string): Promise<void> {
 async function removeVersion(version: string): Promise<void> {
   if (!draft.value) return;
   if (draft.value.versions.length <= 1) {
-    ElMessage.warning("至少保留一个版本");
+    configMessage.warning("至少保留一个版本");
     return;
   }
   try {
@@ -514,9 +524,10 @@ async function removeVersion(version: string): Promise<void> {
       confirmButtonText: "删除",
       cancelButtonText: "取消",
       type: "warning",
+      customClass: "bs-config-popper",
     });
   } catch (error) {
-    if (!isDialogCancel(error)) ElMessage.error(getErrorMessage(error));
+    if (!isDialogCancel(error)) configMessage.error(getErrorMessage(error));
     return;
   }
 
@@ -653,7 +664,7 @@ function getDraggedDefinition(event: DragEvent): ComponentDefinition | null {
       };
     }
   } catch {
-    ElMessage.error("拖拽组件数据无法解析");
+    configMessage.error("拖拽组件数据无法解析");
   }
   return null;
 }
@@ -818,21 +829,21 @@ async function testDataSource(component: ScreenComponent): Promise<void> {
   const source = component.dataSource;
   if (source.type === "json") {
     if (!source.json.trim()) {
-      ElMessage.warning("请先填写 JSON 数据");
+      configMessage.warning("请先填写 JSON 数据");
       return;
     }
     try {
       const parsed: unknown = JSON.parse(source.json);
-      ElMessage.success(`JSON 校验通过（${JSON.stringify(parsed).length} 字符）`);
+      configMessage.success(`JSON 校验通过（${JSON.stringify(parsed).length} 字符）`);
     } catch (error) {
-      ElMessage.error(`JSON 格式错误：${getErrorMessage(error)}`);
+      configMessage.error(`JSON 格式错误：${getErrorMessage(error)}`);
     }
     return;
   }
 
   if (source.type !== "api") return;
   if (!source.api.trim()) {
-    ElMessage.warning("请先填写 API 地址");
+    configMessage.warning("请先填写 API 地址");
     return;
   }
 
@@ -852,10 +863,11 @@ async function testDataSource(component: ScreenComponent): Promise<void> {
       "接口返回预览",
       {
         confirmButtonText: "知道了",
+        customClass: "bs-config-popper",
       },
     ).catch(() => undefined);
   } catch (error) {
-    ElMessage.error(`接口请求失败：${getErrorMessage(error)}`);
+    configMessage.error(`接口请求失败：${getErrorMessage(error)}`);
   } finally {
     testingDataSourceId.value = "";
   }
@@ -868,15 +880,16 @@ async function handleClear(): Promise<void> {
       confirmButtonText: "清空",
       cancelButtonText: "取消",
       type: "warning",
+      customClass: "bs-config-popper",
     });
   } catch (error) {
-    if (!isDialogCancel(error)) ElMessage.error(getErrorMessage(error));
+    if (!isDialogCancel(error)) configMessage.error(getErrorMessage(error));
     return;
   }
   draft.value.zones = createDefaultZones(getTemplateZoneCount(draft.value.template));
   draft.value.headerZone = createHeaderZone();
   resetSelection();
-  ElMessage.success("当前画布已清空");
+  configMessage.success("当前画布已清空");
 }
 
 function handlePreview(): void {
@@ -901,14 +914,14 @@ function parseNavigationParams(paramsJson: string): Record<string, string> {
 
 async function navigateFromConfig(navigateTo: ScreenNavigate, clickData?: unknown): Promise<void> {
   if (!navigateTo.screenId) {
-    ElMessage.warning("请先选择目标大屏");
+    configMessage.warning("请先选择目标大屏");
     return;
   }
   const target = screenList.value.find(
     (screen) => screen.id === navigateTo.screenId || screen.name === navigateTo.screenId,
   );
   if (!target) {
-    ElMessage.warning(`未找到目标大屏：${navigateTo.screenId}`);
+    configMessage.warning(`未找到目标大屏：${navigateTo.screenId}`);
     return;
   }
 
@@ -923,7 +936,7 @@ async function navigateFromConfig(navigateTo: ScreenNavigate, clickData?: unknow
     }
     await router.push({ path: DISPLAY_ROUTE, query });
   } catch (error) {
-    ElMessage.error(`跳转参数无效：${getErrorMessage(error)}`);
+    configMessage.error(`跳转参数无效：${getErrorMessage(error)}`);
   }
 }
 
@@ -1007,7 +1020,7 @@ function handleExport(): void {
   link.click();
   link.remove();
   URL.revokeObjectURL(url);
-  ElMessage.success("配置已导出");
+  configMessage.success("配置已导出");
 }
 
 function triggerImport(): void {
@@ -1035,7 +1048,7 @@ async function handleImportFile(event: Event): Promise<void> {
     setDraft(screens[0] ?? null);
     await runPersist(() => bigScreenRepository.replaceScreens(screens), "配置导入成功");
   } catch (error) {
-    ElMessage.error(`导入失败：${getErrorMessage(error)}`);
+    configMessage.error(`导入失败：${getErrorMessage(error)}`);
   } finally {
     input.value = "";
   }
@@ -1063,7 +1076,7 @@ onMounted(async () => {
   } catch (error) {
     screenList.value = [];
     setDraft(null);
-    ElMessage.error(`加载大屏配置失败：${getErrorMessage(error)}`);
+    configMessage.error(`加载大屏配置失败：${getErrorMessage(error)}`);
   } finally {
     loading.value = false;
   }
@@ -1082,7 +1095,7 @@ onUnmounted(() => {
       <div class="screen-primary-row">
         <div class="field-inline screen-selector">
           <span class="field-label">选择大屏</span>
-          <el-select
+          <el-select popper-class="bs-config-popper"
             v-model="currentScreenId"
             placeholder="请选择大屏"
             :disabled="screenList.length === 0"
@@ -1135,7 +1148,7 @@ onUnmounted(() => {
       <div v-if="draft" class="screen-secondary-row">
         <div class="field-inline compact-field">
           <span class="field-label">版本</span>
-          <el-select
+          <el-select popper-class="bs-config-popper"
             :model-value="draft.version"
             :disabled="draft.versions.length <= 1"
             @change="handleVersionChange"
@@ -1471,7 +1484,7 @@ onUnmounted(() => {
               />
             </el-form-item>
             <el-form-item label="高度模式">
-              <el-select v-model="draft.headerZone.config.heightMode">
+              <el-select popper-class="bs-config-popper" v-model="draft.headerZone.config.heightMode">
                 <el-option label="自适应" value="auto" />
                 <el-option label="固定高度" value="fixed" />
               </el-select>
@@ -1547,7 +1560,7 @@ onUnmounted(() => {
             </el-form-item>
             <el-form-item label="区域背景色">
               <div class="color-field">
-                <el-color-picker
+                <el-color-picker popper-class="bs-config-popper"
                   v-model="selectedZone.props.background"
                   :disabled="selectedZone.props.plain"
                 />
@@ -1562,7 +1575,7 @@ onUnmounted(() => {
             <section class="property-section">
               <div class="property-section-title">区域跳转</div>
               <el-form-item label="目标大屏">
-                <el-select
+                <el-select popper-class="bs-config-popper"
                   v-model="selectedZone.props.navigateTo.screenId"
                   placeholder="不跳转"
                   clearable
@@ -1623,7 +1636,7 @@ onUnmounted(() => {
                 </span>
                 <span class="component-toolbar" @click.stop>
                   <template v-if="selectedZoneType === 'body'">
-                    <el-tooltip content="上移" placement="top">
+                    <el-tooltip content="上移" placement="top" popper-class="bs-config-popper">
                       <el-button
                         link
                         size="small"
@@ -1632,7 +1645,7 @@ onUnmounted(() => {
                         @click="moveZoneComponent(componentIndex, -1)"
                       />
                     </el-tooltip>
-                    <el-tooltip content="下移" placement="top">
+                    <el-tooltip content="下移" placement="top" popper-class="bs-config-popper">
                       <el-button
                         link
                         size="small"
@@ -1641,7 +1654,7 @@ onUnmounted(() => {
                         @click="moveZoneComponent(componentIndex, 1)"
                       />
                     </el-tooltip>
-                    <el-tooltip content="复制组件" placement="top">
+                    <el-tooltip content="复制组件" placement="top" popper-class="bs-config-popper">
                       <el-button
                         link
                         size="small"
@@ -1662,7 +1675,7 @@ onUnmounted(() => {
                 "
                 label="所在区域"
               >
-                <el-select
+                <el-select popper-class="bs-config-popper"
                   :model-value="selectedZoneIndex"
                   @change="moveComponentToZone(componentIndex, Number($event))"
                 >
@@ -1718,7 +1731,7 @@ onUnmounted(() => {
                     :step="option.step ?? 1"
                     @update:model-value="setOptionValue(component, option, Number($event ?? 0))"
                   />
-                  <el-select
+                  <el-select popper-class="bs-config-popper"
                     v-else-if="option.type === 'select'"
                     :model-value="getOptionValue(component, option)"
                     @update:model-value="setOptionValue(component, option, $event)"
@@ -1731,7 +1744,7 @@ onUnmounted(() => {
                     />
                   </el-select>
                   <div v-else-if="option.type === 'color'" class="color-field">
-                    <el-color-picker
+                    <el-color-picker popper-class="bs-config-popper"
                       :model-value="getStringOption(component, option) || undefined"
                       @update:model-value="setOptionValue(component, option, String($event ?? ''))"
                     />
@@ -1783,7 +1796,7 @@ onUnmounted(() => {
                     />
                   </el-form-item>
                   <el-form-item label="请求方式">
-                    <el-select v-model="component.dataSource.method">
+                    <el-select popper-class="bs-config-popper" v-model="component.dataSource.method">
                       <el-option label="GET" value="GET" />
                       <el-option label="POST" value="POST" />
                     </el-select>
@@ -1824,7 +1837,7 @@ onUnmounted(() => {
                   <span v-if="selectedZoneType === 'body'">覆盖区域配置</span>
                 </div>
                 <el-form-item label="目标大屏">
-                  <el-select
+                  <el-select popper-class="bs-config-popper"
                     v-model="component.navigateTo.screenId"
                     :placeholder="selectedZoneType === 'body' ? '使用区域配置' : '不跳转'"
                     clearable
@@ -1907,7 +1920,7 @@ onUnmounted(() => {
       @change="handleImportFile"
     />
 
-    <el-dialog v-model="newScreenDialogVisible" title="新建大屏" width="560px" top="10vh">
+    <el-dialog class="bs-config-popper" v-model="newScreenDialogVisible" title="新建大屏" width="560px" top="10vh">
       <el-form label-position="top" size="small" @submit.prevent>
         <el-form-item label="大屏名称" :error="newScreenError" required>
           <el-input
@@ -1942,7 +1955,7 @@ onUnmounted(() => {
       </template>
     </el-dialog>
 
-    <el-dialog v-model="layoutDialogVisible" title="修改布局" width="560px" top="10vh">
+    <el-dialog class="bs-config-popper" v-model="layoutDialogVisible" title="修改布局" width="560px" top="10vh">
       <div class="field-hint layout-dialog-tip">切换布局会保留可复用的区域配置</div>
       <div class="template-options new-screen-templates">
         <button
@@ -1965,7 +1978,7 @@ onUnmounted(() => {
       </template>
     </el-dialog>
 
-    <el-dialog v-model="versionDialogVisible" title="版本管理" width="720px" top="8vh">
+    <el-dialog class="bs-config-popper" v-model="versionDialogVisible" title="版本管理" width="720px" top="8vh">
       <div class="version-toolbar">
         <span class="field-hint"
           >线上仅展示「已发布且启用」的版本；同一大屏同时只能启用一个版本</span
@@ -2025,7 +2038,7 @@ onUnmounted(() => {
       </el-table>
     </el-dialog>
 
-    <el-dialog
+    <el-dialog class="bs-config-popper"
       v-model="previewVisible"
       title="大屏预览"
       width="96%"
@@ -3419,11 +3432,8 @@ body:has(.big-screen-config[data-theme="mint"]) {
 }
 
 /* 配置页的弹层（下拉、对话框、消息框、消息提示）挂载到 body；
-   用 :has 限定仅在配置页存在时生效，避免影响其他页面 */
-body:has(.big-screen-config) .el-popper.is-light,
-body:has(.big-screen-config) .el-dialog,
-body:has(.big-screen-config) .el-message-box,
-body:has(.big-screen-config) .el-message {
+   仅作用于显式标记 .bs-config-popper 的弹层，避免影响系统配置、个人中心下拉、菜单等 */
+.bs-config-popper {
   --el-bg-color: var(--bs-panel-elevated);
   --el-bg-color-overlay: var(--bs-panel-elevated);
   --el-fill-color: var(--bs-control-hover);
@@ -3450,34 +3460,30 @@ body:has(.big-screen-config) .el-message {
   --el-color-primary-dark-2: var(--bs-primary-dark-2);
 }
 
-body:has(.big-screen-config) .el-popper.is-light {
+.bs-config-popper.el-popper.is-light {
   border-color: var(--bs-border-strong);
 }
 
-body:has(.big-screen-config) .el-dialog {
+.bs-config-popper.el-dialog {
   border: 1px solid var(--bs-border-strong);
 }
 
-body:has(.big-screen-config) .el-select-dropdown,
-body:has(.big-screen-config) .el-dialog {
+.bs-config-popper {
   scrollbar-width: thin;
   scrollbar-color: var(--bs-scrollbar) transparent;
 }
 
-body:has(.big-screen-config) .el-select-dropdown::-webkit-scrollbar,
-body:has(.big-screen-config) .el-dialog::-webkit-scrollbar {
+.bs-config-popper::-webkit-scrollbar {
   width: 8px;
   height: 8px;
 }
 
-body:has(.big-screen-config) .el-select-dropdown::-webkit-scrollbar-thumb,
-body:has(.big-screen-config) .el-dialog::-webkit-scrollbar-thumb {
+.bs-config-popper::-webkit-scrollbar-thumb {
   background: var(--bs-scrollbar);
   border-radius: 4px;
 }
 
-body:has(.big-screen-config) .el-select-dropdown::-webkit-scrollbar-track,
-body:has(.big-screen-config) .el-dialog::-webkit-scrollbar-track {
+.bs-config-popper::-webkit-scrollbar-track {
   background: transparent;
 }
 </style>

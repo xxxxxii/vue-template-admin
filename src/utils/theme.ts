@@ -30,23 +30,24 @@ const mix = (target: RGB, base: RGB, weight: number): RGB => ({
 const WHITE: RGB = { r: 255, g: 255, b: 255 }
 const BLACK: RGB = { r: 0, g: 0, b: 0 }
 // 暗色主题下 light 色阶以内容底色为基底混合，避免出现刺眼的浅色块
-const DARK_BASE: RGB = { r: 20, g: 20, b: 20 }
+const DARK_BASE: RGB = { r: 29, g: 35, b: 44 }
 
 const isDark = (): boolean => document.documentElement.classList.contains('dark')
 
 /**
  * 写入 Element Plus 主色 CSS 变量，并生成 light-1~9 / dark-2 系列。
  * 亮色：light-i = i*10% 白 + 其余主色，dark-2 = 20% 黑 + 80% 主色；
- * 暗色：light-i = i*10% 深色底 + 其余主色，dark-2 = 20% 白 + 80% 主色。
- * 与主题包规则保持一致，保证暗色模式下浅色背景、hover 态不过亮。
+ * 暗色：主色先混入 15% 内容底色降低饱和度与亮度，light-i 再与底色混合，
+ *       dark-2 仅混入 14% 白，避免深色背景下按钮、链接与 hover 态刺眼。
  */
 export const applyThemeColor = (color: string): void => {
-  const primary = hexToRgb(color)
   const dark = isDark()
+  const rawPrimary = hexToRgb(color)
+  const primary = dark ? mix(rawPrimary, DARK_BASE, 0.85) : rawPrimary
   const lightBase = dark ? DARK_BASE : WHITE
   const root = document.documentElement
 
-  root.style.setProperty('--el-color-primary', color)
+  root.style.setProperty('--el-color-primary', rgbToHex(primary))
   for (let i = 1; i <= 9; i++) {
     root.style.setProperty(
       `--el-color-primary-light-${i}`,
@@ -55,6 +56,6 @@ export const applyThemeColor = (color: string): void => {
   }
   root.style.setProperty(
     '--el-color-primary-dark-2',
-    rgbToHex(mix(dark ? WHITE : BLACK, primary, 0.2)),
+    rgbToHex(mix(dark ? WHITE : BLACK, primary, dark ? 0.14 : 0.2)),
   )
 }
