@@ -15,6 +15,10 @@ export interface AmapMap {
   remove: (overlay: unknown) => void
   clearMap: () => void
   resize?: () => void
+  getBounds?: () => {
+    getSouthWest: () => { lng: number; lat: number }
+    getNorthEast: () => { lng: number; lat: number }
+  } | null
   on?: (event: string, handler: () => void) => void
   off?: (event: string, handler: () => void) => void
 }

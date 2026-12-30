@@ -42,7 +42,7 @@ const presetComponentMap: Record<string, Component> = {
   table: DataTable,
   text: TextBlock,
   image: ImageBlock,
-  // 地图依赖高德 SDK、polygon-clipping 与行政区 GeoJSON，按需加载避免拖慢配置页首屏
+  // 地图依赖高德 SDK 与行政区 GeoJSON，按需加载避免拖慢配置页首屏
   'map-chart': defineAsyncComponent(() => import('./presets/MapChart.vue')),
 }
 

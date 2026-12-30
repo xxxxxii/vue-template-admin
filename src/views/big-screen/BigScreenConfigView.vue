@@ -173,6 +173,10 @@ const showCanvasMap = computed(() => {
   if (!mapZone?.component) return false;
   return mapZone.config.fullscreen || draft.value?.template === "map";
 });
+/** 全屏地图上方禁用组件毛玻璃，避免地图每帧重绘时反复模糊背景 */
+const hasFullscreenCanvasMap = computed(
+  () => showCanvasMap.value && draft.value?.mapZone.config.fullscreen === true,
+);
 
 const headerCanvasStyle = computed<CSSProperties>(() => {
   const screen = draft.value;
@@ -185,8 +189,8 @@ const headerCanvasStyle = computed<CSSProperties>(() => {
   }
   const mapConfig = screen?.mapZone.config;
   if (mapConfig?.fullscreen) {
+    // 地图拖动/缩放时不做毛玻璃采样，避免背景模糊拖慢每一帧合成
     style.background = `rgb(12 26 46 / ${mapConfig.contentOpacity})`;
-    style.backdropFilter = "blur(2px)";
   }
   return style;
 });
@@ -1089,7 +1093,11 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="big-screen-config" :data-theme="configTheme">
+  <div
+    class="big-screen-config"
+    :class="{ 'has-fullscreen-map': hasFullscreenCanvasMap }"
+    :data-theme="configTheme"
+  >
     <AppLoading :visible="loading" :fullscreen="false" />
     <section class="panel screen-settings">
       <div class="screen-primary-row">
@@ -2637,6 +2645,12 @@ onUnmounted(() => {
   border: 1px solid var(--bs-canvas-border);
   border-radius: 10px;
   box-shadow: inset 0 0 32px color-mix(in srgb, var(--bs-canvas-accent) 4%, transparent);
+}
+
+/* 全屏地图持续重绘时，覆盖其上的毛玻璃会强制每帧重采样 WebGL 画布；关闭后仅保留半透明底色 */
+.big-screen-config.has-fullscreen-map :deep(.layout-canvas *) {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
 }
 
 .canvas-map-layer {

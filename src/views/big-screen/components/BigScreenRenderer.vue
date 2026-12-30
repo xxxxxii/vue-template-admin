@@ -291,7 +291,12 @@ function handleComponentItemClick(component: ScreenComponent, clickData: unknown
 
 .screen-renderer.map-fullscreen .screen-header {
   background: rgb(12 26 46 / var(--map-content-bg, 0.8));
-  backdrop-filter: blur(2px);
+}
+
+/* 全屏地图上方不做背景模糊，避免拖动/缩放时每帧重采样 WebGL 画布 */
+.screen-renderer.map-fullscreen :deep(*) {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
 }
 
 .screen-zone {
