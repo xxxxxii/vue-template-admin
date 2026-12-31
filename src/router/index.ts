@@ -162,6 +162,12 @@ const routes: RouteRecordRaw[] = [
           },
         ],
       },
+      {
+        path: '/:pathMatch(.*)*',
+        name: 'not-found',
+        component: () => import('../views/common/PlaceholderView.vue'),
+        meta: { title: 'menu.notFound', hidden: true },
+      },
     ],
   },
   {

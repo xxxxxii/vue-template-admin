@@ -1,27 +1,28 @@
-import type { RouteRecordRaw } from 'vue-router'
-
+import type { MenuItem } from '@/api/types'
 import { usePermissionStore } from '@/stores/permission'
 
 /**
- * 递归过滤无权限路由，用于生成侧边菜单：
- * 1. meta.hidden 的路由不展示
- * 2. meta.permission 存在但当前用户无该权限时不展示
- * 3. 分组（有 children）下所有子路由都不可见时，整组隐藏
+ * 递归过滤后端菜单树，用于生成侧边导航：
+ * 1. 仅保留启用节点，过滤按钮权限
+ * 2. permission 非空但当前用户无该权限时隐藏
+ * 3. 目录下所有子菜单都不可见时整组隐藏；叶子菜单必须有路由地址
  */
-export function filterRoutesByPermission(routes: RouteRecordRaw[]): RouteRecordRaw[] {
+export function filterMenusByPermission(menus: MenuItem[]): MenuItem[] {
   const permissionStore = usePermissionStore()
-  const result: RouteRecordRaw[] = []
+  const result: MenuItem[] = []
 
-  routes.forEach((route) => {
-    if (route.meta?.hidden) return
+  menus.forEach((menu) => {
+    if (menu.status !== 1 || menu.type === 'button') return
+    if (menu.permission && !permissionStore.hasPermission(menu.permission)) return
 
-    const required = route.meta?.permission as string | undefined
-    if (required && !permissionStore.hasPermission(required)) return
+    const children = filterMenusByPermission(menu.children ?? [])
+    if (menu.type === 'catalog' && menu.children?.length && !children.length) return
+    if (!children.length && !menu.path) return
 
-    const children = route.children ? filterRoutesByPermission(route.children) : undefined
-    if (route.children?.length && !children?.length) return
-
-    result.push(children ? { ...route, children } : route)
+    result.push({
+      ...menu,
+      children: children.length ? children : undefined,
+    })
   })
 
   return result

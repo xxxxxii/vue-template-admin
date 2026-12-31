@@ -27,6 +27,7 @@ const en: Record<MessageKey, string> = {
   'menu.nested2': 'Menu 2',
   'menu.login': 'Sign in',
   'menu.forbidden': 'Forbidden',
+  'menu.notFound': 'Not Found',
 
   // Layout
   'layout.profile': 'Profile',

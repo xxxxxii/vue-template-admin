@@ -1,26 +1,25 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { useRoute } from 'vue-router'
+import { useQuery } from '@tanstack/vue-query'
 
+import { getMenuTreeQueryOptions } from '@/api/menu'
 import { useI18n } from '@/locales'
 import { useSettingsStore } from '@/stores/settings'
-import { filterRoutesByPermission } from '@/utils/route-permission'
+import { filterMenusByPermission } from '@/utils/route-permission'
 import AdminHeader from './components/AdminHeader.vue'
 import SidebarItem from './components/SidebarItem.vue'
 import TagsView from './components/TagsView.vue'
 
 const route = useRoute()
-const router = useRouter()
 const settings = useSettingsStore()
 const { t } = useI18n()
 
 const isCollapse = ref(false)
 
-// 从根路由的 children 生成菜单（按权限过滤，无权限的路由/分组不展示）
-const menuList = computed(() => {
-  const root = router.options.routes.find((r) => r.path === '/')
-  return filterRoutesByPermission(root?.children ?? [])
-})
+// 导航菜单来自后端菜单树（/menus），按权限 / 状态 / 类型过滤
+const { data: menuTree } = useQuery(getMenuTreeQueryOptions())
+const menuList = computed(() => filterMenusByPermission(menuTree.value ?? []))
 
 const layout = computed(() => settings.layout)
 const asideWidth = computed(() => (isCollapse.value ? '64px' : '220px'))
@@ -51,7 +50,7 @@ const reloadView = () => {
         active-text-color="var(--el-color-primary)"
         router
       >
-        <SidebarItem v-for="item in menuList" :key="item.path" :item="item" />
+        <SidebarItem v-for="item in menuList" :key="item.id" :item="item" />
       </el-menu>
     </el-aside>
 
@@ -97,7 +96,7 @@ const reloadView = () => {
           active-text-color="var(--el-color-primary)"
           router
         >
-          <SidebarItem v-for="item in menuList" :key="item.path" :item="item" />
+          <SidebarItem v-for="item in menuList" :key="item.id" :item="item" />
         </el-menu>
       </el-aside>
       <el-container direction="vertical">

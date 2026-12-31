@@ -1,4 +1,5 @@
-import { request, type RequestOptions } from '@/utils/request'
+import { fetchApiData, request, type RequestOptions } from '@/utils/request'
+import { createApiQueryKey } from '@/query/client'
 
 import type { MenuItem, MenuQuery } from './types'
 
@@ -9,6 +10,15 @@ export function getMenuTree(params?: MenuQuery, options?: RequestOptions) {
     method: 'get',
     params,
   }, options)
+}
+
+/** 导航菜单查询配置：与 getMenuTree() 共用缓存 key，菜单增删改后自动失效重取 */
+export function getMenuTreeQueryOptions() {
+  return {
+    queryKey: createApiQueryKey('/menus', undefined),
+    queryFn: ({ signal }: { signal: AbortSignal }) =>
+      fetchApiData<MenuItem[]>({ url: '/menus', method: 'get', signal }),
+  }
 }
 
 /** 新增菜单 */

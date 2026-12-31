@@ -1,56 +1,55 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import type { RouteRecordRaw } from 'vue-router'
 
+import type { MenuItem } from '@/api/types'
 import { useI18n } from '@/locales'
+import { getIconComponent } from '@/utils/icons'
 
 const props = defineProps<{
-  item: RouteRecordRaw
+  item: MenuItem
 }>()
 
 const { t } = useI18n()
-const title = computed(() => t(props.item.meta?.title ?? ''))
+const title = computed(() => t(props.item.title))
+const icon = computed(() => getIconComponent(props.item.icon))
 
-/** 过滤掉 meta.hidden 的子路由 */
-const visibleChildren = computed(() => (props.item.children ?? []).filter((c) => !c.meta?.hidden))
+/** 后端菜单树已过滤按钮与无权限节点，这里仅做兜底 */
+const visibleChildren = computed(() => props.item.children ?? [])
 
 /**
- * 当父级仅有一个可见子路由且未设置 alwaysShow 时，
- * 不渲染 el-sub-menu，直接把该子路由扁平为菜单项（vue-element-admin 经典行为）
+ * 目录始终渲染为可展开子菜单；普通菜单若仅有一个可见子菜单（非目录）则扁平展示
  */
-const singleChild = computed<RouteRecordRaw | null>(() => {
-  if (visibleChildren.value.length === 1 && props.item.meta?.alwaysShow !== true) {
-    return visibleChildren.value[0] ?? null
-  }
-  return null
+const singleChild = computed<MenuItem | null>(() => {
+  if (props.item.type === 'catalog') return null
+  return visibleChildren.value.length === 1 ? (visibleChildren.value[0] ?? null) : null
 })
 
-const singleChildTitle = computed(() =>
-  t(singleChild.value?.meta?.title || props.item.meta?.title || ''),
+const singleChildTitle = computed(() => t(singleChild.value?.title || props.item.title))
+const singleChildIcon = computed(() => getIconComponent(singleChild.value?.icon))
+
+const isSubMenu = computed(
+  () => visibleChildren.value.length > 1 || (props.item.type === 'catalog' && visibleChildren.value.length > 0),
 )
 
-/** 是否需要渲染为可展开的子菜单 */
-const isSubMenu = computed(
-  () => visibleChildren.value.length > 1 || props.item.meta?.alwaysShow === true,
-)
+const subMenuIndex = computed(() => props.item.path || `menu-${props.item.id}`)
 </script>
 
 <template>
   <!-- 多级菜单：递归渲染子项 -->
-  <el-sub-menu v-if="isSubMenu" :index="item.path">
+  <el-sub-menu v-if="isSubMenu" :index="subMenuIndex">
     <template #title>
-      <el-icon v-if="item.meta?.icon">
-        <component :is="item.meta?.icon" />
+      <el-icon v-if="icon">
+        <component :is="icon" />
       </el-icon>
       <span class="sidebar-item__label" :title="title">{{ title }}</span>
     </template>
-    <SidebarItem v-for="child in visibleChildren" :key="child.path" :item="child" />
+    <SidebarItem v-for="child in visibleChildren" :key="child.id" :item="child" />
   </el-sub-menu>
 
   <!-- 单个可见子路由：扁平为菜单项，优先展示子项信息 -->
   <el-menu-item v-else-if="singleChild" :index="singleChild.path">
-    <el-icon v-if="singleChild.meta?.icon || item.meta?.icon">
-      <component :is="singleChild.meta?.icon || item.meta?.icon" />
+    <el-icon v-if="singleChildIcon || icon">
+      <component :is="singleChildIcon || icon" />
     </el-icon>
     <template #title>
       <span class="sidebar-item__label" :title="singleChildTitle">{{ singleChildTitle }}</span>
@@ -59,8 +58,8 @@ const isSubMenu = computed(
 
   <!-- 叶子菜单 -->
   <el-menu-item v-else :index="item.path">
-    <el-icon v-if="item.meta?.icon">
-      <component :is="item.meta?.icon" />
+    <el-icon v-if="icon">
+      <component :is="icon" />
     </el-icon>
     <template #title>
       <span class="sidebar-item__label" :title="title">{{ title }}</span>

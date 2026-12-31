@@ -40,7 +40,7 @@ export async function invalidateApiQueries(resource?: string) {
 
   await Promise.all(
     queryKeys.map((queryKey) =>
-      queryClient.invalidateQueries({ queryKey, refetchType: 'none' }),
+      queryClient.invalidateQueries({ queryKey, refetchType: 'active' }),
     ),
   )
 }

@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import type { RouteRecordRaw } from 'vue-router'
 import { Fold, Expand, Setting } from '@element-plus/icons-vue'
 
+import type { MenuItem } from '@/api/types'
 import { useI18n } from '@/locales'
 import { useSettingsStore } from '@/stores/settings'
 import { useUserStore } from '@/stores/user'
@@ -18,7 +18,7 @@ withDefaults(
     /** 布局形态：侧边布局头部只放折叠 + 面包屑，顶部 / 混合布局放 logo + 横向一级菜单 */
     layout: LayoutMode
     /** 一级菜单，用于顶部 / 混合布局的横向菜单 */
-    menus: readonly RouteRecordRaw[]
+    menus: readonly MenuItem[]
     /** 侧边菜单是否折叠 */
     collapse?: boolean
   }>(),
@@ -94,7 +94,7 @@ const toggleMock = (val: string | number | boolean) => {
         router
         @select="handleSelect"
       >
-        <SidebarItem v-for="item in menus" :key="item.path" :item="item" />
+        <SidebarItem v-for="item in menus" :key="item.id" :item="item" />
       </el-menu>
 
       <template v-else>

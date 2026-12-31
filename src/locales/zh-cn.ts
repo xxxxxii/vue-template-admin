@@ -23,6 +23,7 @@ export default {
   'menu.nested2': '菜单2',
   'menu.login': '登录',
   'menu.forbidden': '无权限',
+  'menu.notFound': '页面未找到',
 
   // 布局框架
   'layout.profile': '个人中心',

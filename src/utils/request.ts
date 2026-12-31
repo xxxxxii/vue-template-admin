@@ -79,6 +79,15 @@ service.interceptors.response.use(
 )
 
 /**
+ * 直接发起一次请求并解包 data（不走查询缓存），
+ * 供 TanStack Query 的 queryFn 复用，避免与 request 内部 fetchQuery 形成同 key 嵌套。
+ */
+export async function fetchApiData<T = unknown>(config: AxiosRequestConfig): Promise<T> {
+  const res = await service(config)
+  return (res as unknown as ApiResult<T>).data
+}
+
+/**
  * 类型化的请求方法：返回已解包的 data。
  * GET 请求由 TanStack Query 缓存并去重；写请求成功后失效相关资源缓存。
  */
@@ -93,16 +102,13 @@ export function request<T = unknown>(
     return queryClient.fetchQuery({
       queryKey: createApiQueryKey(url, config.params),
       staleTime: options.force ? 0 : API_QUERY_STALE_TIME,
-      queryFn: async ({ signal }) => {
-        const res = await service({ ...config, signal })
-        return (res as unknown as ApiResult<T>).data
-      },
+      queryFn: ({ signal }) => fetchApiData<T>({ ...config, signal }),
     })
   }
 
-  return service(config).then(async (res) => {
+  return fetchApiData<T>(config).then(async (data) => {
     if (method !== 'get') await invalidateApiQueries(getApiResource(url))
-    return (res as unknown as ApiResult<T>).data
+    return data
   })
 }
 
