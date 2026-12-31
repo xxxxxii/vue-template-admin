@@ -6,6 +6,5 @@
   },
   "categories": {
     "correctness": "error"
-  },
-  "ignorePatterns": ["backend/**", "dist/**"]
+  }
 }
