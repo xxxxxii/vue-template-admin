@@ -1,17 +1,30 @@
 import type { ApiResult } from '@/utils/request'
-import type { LoginResult, UserInfo } from '@/api/types'
+import type { LoginResult, UserInfo, UserItem } from '@/api/types'
 
-import { getPermissionsByRoles } from './role'
+import { getPermissionsByRoles, getRoleCodesByNames } from './role'
+import { getAllUsers } from './user'
 import { withMockDelay } from './utils'
 
 const ok = <T>(data: T): ApiResult<T> => ({ code: 0, message: 'ok', data })
 
-const mockUser: UserInfo = {
-  id: 1,
-  username: 'admin',
-  nickname: '管理员',
-  avatar: '',
-  roles: ['admin'],
+/** 把用户管理中的用户转换为登录用户信息（角色名 → 角色编码，实时反映最新分配） */
+function toUserInfo(user: UserItem): UserInfo {
+  return {
+    id: user.id,
+    username: user.username,
+    nickname: user.name,
+    avatar: '',
+    roles: getRoleCodesByNames(user.roles),
+  }
+}
+
+/** 从 Authorization 头解析当前登录用户（token 形如 mock-token-<username>-<ts>） */
+function resolveUser(request: Request): UserInfo | null {
+  const token = request.headers.get('authorization')?.replace(/^Bearer\s+/i, '') ?? ''
+  const username = /^mock-token-(.+)-\d+$/.exec(token)?.[1]
+  if (!username) return null
+  const user = getAllUsers().find((u) => u.username === username && u.status === 1)
+  return user ? toUserInfo(user) : null
 }
 
 export async function handleAuthMock(request: Request): Promise<ApiResult | null> {
@@ -22,22 +35,34 @@ export async function handleAuthMock(request: Request): Promise<ApiResult | null
       username: string
       password: string
     }
-    if (username === 'admin' && password === '123456') {
-      const result: LoginResult = {
-        token: `mock-token-${Date.now()}`,
-        userInfo: mockUser,
-      }
-      return withMockDelay(ok(result))
+    const user = getAllUsers().find((u) => u.username === username && u.password === password)
+    if (!user) {
+      return withMockDelay({ code: 1001, message: '用户名或密码错误', data: null })
     }
-    return withMockDelay({ code: 1001, message: '用户名或密码错误', data: null })
+    if (user.status !== 1) {
+      return withMockDelay({ code: 1003, message: '该账号已被禁用，请联系管理员', data: null })
+    }
+    const result: LoginResult = {
+      token: `mock-token-${user.username}-${Date.now()}`,
+      userInfo: toUserInfo(user),
+    }
+    return withMockDelay(ok(result))
   }
 
   if (request.method === 'GET' && pathname.endsWith('/auth/user-info')) {
-    return withMockDelay(ok(mockUser))
+    const user = resolveUser(request)
+    if (!user) {
+      return withMockDelay({ code: 401, message: '登录状态无效，请重新登录', data: null })
+    }
+    return withMockDelay(ok(user))
   }
 
   if (request.method === 'GET' && pathname.endsWith('/auth/permissions')) {
-    return withMockDelay(ok(getPermissionsByRoles(mockUser.roles)))
+    const user = resolveUser(request)
+    if (!user) {
+      return withMockDelay({ code: 401, message: '登录状态无效，请重新登录', data: null })
+    }
+    return withMockDelay(ok(getPermissionsByRoles(user.roles)))
   }
 
   if (request.method === 'POST' && pathname.endsWith('/auth/logout')) {

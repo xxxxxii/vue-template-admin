@@ -6,9 +6,11 @@ import type { FormItemRule, FormRules } from 'element-plus'
 import ProTable from '@/components/pro/ProTable.vue'
 import ProForm from '@/components/pro/ProForm.vue'
 import ProDialog from '@/components/pro/ProDialog.vue'
+import AppIconPicker from '@/components/AppIconPicker.vue'
 import type { FormSchema, ProRecord, ProTableColumn } from '@/components/pro/types'
 import { createMenu, deleteMenu, getMenuTree, updateMenu } from '@/api/menu'
 import type { MenuItem, MenuType } from '@/api/types'
+import { getIconComponent } from '@/utils/icons'
 
 const statusOptions = [
   { label: '启用', value: 1 },
@@ -33,7 +35,7 @@ const columns: ProTableColumn[] = [
   },
   { prop: 'permission', label: '权限标识', minWidth: 200, slot: true },
   { prop: 'type', label: '类型', width: 90, slot: true },
-  { prop: 'icon', label: '图标', width: 110 },
+  { prop: 'icon', label: '图标', width: 150, slot: true },
   { prop: 'sort', label: '排序', width: 80, align: 'center' },
   { prop: 'status', label: '状态', width: 90, slot: true },
   { prop: 'actions', label: '操作', width: 240, fixed: 'right', slot: true },
@@ -196,7 +198,6 @@ const formSchema = computed<FormSchema[]>(() => [
     prop: 'icon',
     label: '图标',
     component: 'input',
-    componentProps: { placeholder: 'Element Plus 图标名，如 Setting' },
     show: (model: ProRecord) => model.type !== 'button',
   },
   {
@@ -349,6 +350,16 @@ const handleDelete = (row: MenuItem) => {
           </el-tag>
         </template>
 
+        <template #cell-icon="{ row }">
+          <div v-if="row.icon" class="icon-cell" :title="String(row.icon)">
+            <el-icon v-if="getIconComponent(String(row.icon))" class="icon-cell__icon">
+              <component :is="getIconComponent(String(row.icon))" />
+            </el-icon>
+            <span class="icon-cell__name">{{ row.icon }}</span>
+          </div>
+          <span v-else class="perm-empty">-</span>
+        </template>
+
         <template #cell-status="{ row }">
           <el-tag :type="row.status === 1 ? 'success' : 'info'">
             {{ row.status === 1 ? '启用' : '禁用' }}
@@ -403,7 +414,11 @@ const handleDelete = (row: MenuItem) => {
         :model-value="form"
         :rules="rules"
         label-width="80px"
-      />
+      >
+        <template #item-icon>
+          <AppIconPicker v-model="form.icon" placeholder="点击选择图标（可搜索名称）" />
+        </template>
+      </ProForm>
     </ProDialog>
   </div>
 </template>
@@ -420,6 +435,27 @@ const handleDelete = (row: MenuItem) => {
 
 .perm-empty {
   color: var(--el-text-color-placeholder);
+}
+
+.icon-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  color: var(--el-text-color-regular);
+}
+
+.icon-cell__icon {
+  flex: none;
+  font-size: 16px;
+  color: var(--el-color-primary);
+}
+
+.icon-cell__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
 }
 
 .form-tip {

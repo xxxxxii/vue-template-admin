@@ -1,256 +1,243 @@
 <script setup lang="ts">
-import { nextTick, reactive, ref } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
-import type { FormRules } from 'element-plus'
+import { nextTick, reactive, ref } from "vue";
+import { ElMessage, ElMessageBox } from "element-plus";
+import type { FormRules } from "element-plus";
 
-import ProTable from '@/components/pro/ProTable.vue'
-import ProForm from '@/components/pro/ProForm.vue'
-import ProDialog from '@/components/pro/ProDialog.vue'
-import ProDescriptions from '@/components/pro/ProDescriptions.vue'
+import ProTable from "@/components/pro/ProTable.vue";
+import ProForm from "@/components/pro/ProForm.vue";
+import ProDialog from "@/components/pro/ProDialog.vue";
+import ProDescriptions from "@/components/pro/ProDescriptions.vue";
+import AppPermissionList from "@/components/AppPermissionList.vue";
 import type {
   FormSchema,
   ProRecord,
   ProTableColumn,
   ProDescriptionsColumn,
-} from '@/components/pro/types'
-import {
-  createRole,
-  deleteRole,
-  DEFAULT_ROLE_MENU_IDS,
-  getRoleList,
-  updateRole,
-} from '@/api/role'
-import { getMenuTree } from '@/api/menu'
-import { usePermissionStore } from '@/stores/permission'
-import type { MenuItem, RoleItem, RoleQuery } from '@/api/types'
+} from "@/components/pro/types";
+import { createRole, deleteRole, DEFAULT_ROLE_MENU_IDS, getRoleList, updateRole } from "@/api/role";
+import { getMenuTree } from "@/api/menu";
+import { usePermissionStore } from "@/stores/permission";
+import type { MenuItem, RoleItem, RoleQuery } from "@/api/types";
 
 const statusOptions = [
-  { label: '启用', value: 1 },
-  { label: '禁用', value: 0 },
-]
+  { label: "启用", value: 1 },
+  { label: "禁用", value: 0 },
+];
 
 // ===================== 表格列 =====================
 const columns: ProTableColumn[] = [
-  { type: 'selection', width: 55 },
-  { prop: 'id', label: 'ID', width: 80 },
-  { prop: 'name', label: '角色名称', width: 140 },
-  { prop: 'code', label: '角色编码', width: 140 },
-  { prop: 'description', label: '描述', minWidth: 240, showOverflowTooltip: true },
-  { prop: 'status', label: '状态', width: 90, slot: true },
-  { prop: 'menuIds', label: '已授权', width: 100, slot: true },
-  { prop: 'createdAt', label: '创建时间', width: 140 },
-  { prop: 'actions', label: '操作', width: 260, fixed: 'right', slot: true },
-]
+  { type: "selection", width: 55 },
+  { prop: "id", label: "ID", width: 80 },
+  { prop: "name", label: "角色名称", width: 140 },
+  { prop: "code", label: "角色编码", width: 140 },
+  { prop: "description", label: "描述", minWidth: 240, showOverflowTooltip: true },
+  { prop: "status", label: "状态", width: 90, slot: true },
+  { prop: "menuIds", label: "已授权", width: 100, slot: true },
+  { prop: "createdAt", label: "创建时间", width: 140 },
+  { prop: "actions", label: "操作", width: 260, fixed: "right", slot: true },
+];
 
 // ===================== 搜索表单 =====================
 const searchColumns: FormSchema[] = [
   {
-    prop: 'keyword',
-    label: '关键词',
-    component: 'input',
-    defaultValue: '',
-    componentProps: { placeholder: '角色名称 / 编码', clearable: true, style: { width: '220px' } },
+    prop: "keyword",
+    label: "关键词",
+    component: "input",
+    defaultValue: "",
+    componentProps: { placeholder: "角色名称 / 编码", clearable: true, style: { width: "220px" } },
   },
   {
-    prop: 'status',
-    label: '状态',
-    component: 'select',
-    defaultValue: '',
-    componentProps: { placeholder: '全部', clearable: true, style: { width: '120px' } },
+    prop: "status",
+    label: "状态",
+    component: "select",
+    defaultValue: "",
+    componentProps: { placeholder: "全部", clearable: true, style: { width: "120px" } },
     options: statusOptions,
   },
-]
+];
 
-const tableRef = ref<InstanceType<typeof ProTable>>()
+const tableRef = ref<InstanceType<typeof ProTable>>();
 const fetchList = (params: ProRecord, options?: { force?: boolean }) =>
-  getRoleList(params as unknown as RoleQuery, options)
+  getRoleList(params as unknown as RoleQuery, options);
 
 // ===================== 新增 / 编辑弹窗 =====================
-const formVisible = ref(false)
-const formTitle = ref('')
-const formSubmitting = ref(false)
-const formRef = ref<InstanceType<typeof ProForm>>()
+const formVisible = ref(false);
+const formTitle = ref("");
+const formSubmitting = ref(false);
+const formRef = ref<InstanceType<typeof ProForm>>();
 const form = reactive<Partial<RoleItem>>({
-  name: '',
-  code: '',
-  description: '',
+  name: "",
+  code: "",
+  description: "",
   status: 1,
-})
+});
 
 const formSchema: FormSchema[] = [
   {
-    prop: 'name',
-    label: '角色名称',
-    component: 'input',
-    componentProps: { placeholder: '请输入角色名称' },
+    prop: "name",
+    label: "角色名称",
+    component: "input",
+    componentProps: { placeholder: "请输入角色名称" },
   },
   {
-    prop: 'code',
-    label: '角色编码',
-    component: 'input',
-    componentProps: { placeholder: '英文编码，如 editor' },
+    prop: "code",
+    label: "角色编码",
+    component: "input",
+    componentProps: { placeholder: "英文编码，如 editor" },
   },
   {
-    prop: 'description',
-    label: '描述',
-    component: 'textarea',
-    componentProps: { placeholder: '请输入角色描述', rows: 3, maxlength: 100, showWordLimit: true },
+    prop: "description",
+    label: "描述",
+    component: "textarea",
+    componentProps: { placeholder: "请输入角色描述", rows: 3, maxlength: 100, showWordLimit: true },
     span: 24,
   },
   {
-    prop: 'status',
-    label: '状态',
-    component: 'switch',
+    prop: "status",
+    label: "状态",
+    component: "switch",
     componentProps: { activeValue: 1, inactiveValue: 0 },
   },
-]
+];
 
 const rules: FormRules = {
-  name: [{ required: true, message: '请输入角色名称', trigger: 'blur' }],
+  name: [{ required: true, message: "请输入角色名称", trigger: "blur" }],
   code: [
-    { required: true, message: '请输入角色编码', trigger: 'blur' },
+    { required: true, message: "请输入角色编码", trigger: "blur" },
     {
       pattern: /^[a-zA-Z][a-zA-Z0-9_]*$/,
-      message: '以字母开头，仅支持字母、数字、下划线',
-      trigger: 'blur',
+      message: "以字母开头，仅支持字母、数字、下划线",
+      trigger: "blur",
     },
   ],
-}
+};
 
 const openAdd = () => {
-  formTitle.value = '新增角色'
-  Object.assign(form, { id: undefined, name: '', code: '', description: '', status: 1 })
-  formVisible.value = true
-  nextTick(() => formRef.value?.clearValidate())
-}
+  formTitle.value = "新增角色";
+  Object.assign(form, { id: undefined, name: "", code: "", description: "", status: 1 });
+  formVisible.value = true;
+  nextTick(() => formRef.value?.clearValidate());
+};
 
 const openEdit = (row: RoleItem) => {
-  formTitle.value = '编辑角色'
-  Object.assign(form, row)
-  formVisible.value = true
-  nextTick(() => formRef.value?.clearValidate())
-}
+  formTitle.value = "编辑角色";
+  Object.assign(form, row);
+  formVisible.value = true;
+  nextTick(() => formRef.value?.clearValidate());
+};
 
 const submitForm = async () => {
-  const valid = await formRef.value?.validate()
-  if (!valid) return
+  const valid = await formRef.value?.validate();
+  if (!valid) return;
   if (form.id) {
-    await updateRole(form.id, form)
-    ElMessage.success('更新成功')
+    await updateRole(form.id, form);
+    ElMessage.success("更新成功");
   } else {
     // 新角色显式带上默认授权节点（首页），避免创建后无任何可访问页面
-    await createRole({ ...form, menuIds: DEFAULT_ROLE_MENU_IDS })
-    ElMessage.success('新增成功')
+    await createRole({ ...form, menuIds: DEFAULT_ROLE_MENU_IDS });
+    ElMessage.success("新增成功");
   }
-  formVisible.value = false
-  tableRef.value?.reload()
-}
+  formVisible.value = false;
+  tableRef.value?.reload();
+};
 
 const handleFormConfirm = async () => {
-  formSubmitting.value = true
+  formSubmitting.value = true;
   try {
-    await submitForm()
+    await submitForm();
   } finally {
-    formSubmitting.value = false
+    formSubmitting.value = false;
   }
-}
+};
 
 // ===================== 详情弹窗 =====================
-const detailVisible = ref(false)
-const detailData = ref<Partial<RoleItem> | null>(null)
+const detailVisible = ref(false);
+const detailData = ref<Partial<RoleItem> | null>(null);
 
 const detailColumns: ProDescriptionsColumn[] = [
-  { prop: 'id', label: 'ID', span: 4 },
+  { prop: "id", label: "ID", span: 4 },
   ...formSchema.map((column) => ({
     ...column,
-    slot: column.prop === 'status',
+    slot: column.prop === "status",
   })),
-  { prop: 'createdAt', label: '创建时间', span: 4 },
-]
+  { prop: "createdAt", label: "创建时间", span: 4 },
+];
 
 const openDetail = (row: RoleItem) => {
-  detailData.value = row
-  detailVisible.value = true
-}
+  detailData.value = row;
+  detailVisible.value = true;
+};
 
 // ===================== 分配权限弹窗 =====================
-const assignVisible = ref(false)
-const assignSubmitting = ref(false)
-const assignRole = ref<RoleItem | null>(null)
-const permissionTree = ref<MenuItem[]>([])
-const treeRef = ref<{
-  getCheckedKeys: () => Array<string | number>
-  setChecked: (key: number, checked: boolean) => void
-} | null>(null)
+const assignVisible = ref(false);
+const assignSubmitting = ref(false);
+const assignRole = ref<RoleItem | null>(null);
+const permissionTree = ref<MenuItem[]>([]);
+const assignMenuIds = ref<number[]>([]);
 
 const openAssignPermission = async (row: RoleItem) => {
-  assignRole.value = row
-  assignVisible.value = true
+  assignRole.value = row;
+  assignMenuIds.value = [...(row.menuIds ?? [])];
+  assignVisible.value = true;
   try {
-    permissionTree.value = await getMenuTree()
+    permissionTree.value = await getMenuTree();
   } catch {
-    permissionTree.value = []
+    permissionTree.value = [];
   }
-  await nextTick()
-  // 逐个 setChecked（而非 setCheckedKeys）：批量设置在级联模式下不会重算祖先节点的
-  // 半选状态，逐个设置后父级才会正确呈现全选/半选
-  const savedIds = row.menuIds ?? []
-  savedIds.forEach((id) => treeRef.value?.setChecked(id, true))
-}
+};
 
 const submitAssignPermission = async () => {
-  if (!assignRole.value) return
-  const menuIds = (treeRef.value?.getCheckedKeys() ?? []) as number[]
-  await updateRole(assignRole.value.id, { menuIds })
-  ElMessage.success('权限分配成功')
-  assignVisible.value = false
-  tableRef.value?.reload()
+  if (!assignRole.value) return;
+  await updateRole(assignRole.value.id, { menuIds: assignMenuIds.value });
+  ElMessage.success("权限分配成功");
+  assignVisible.value = false;
+  tableRef.value?.reload();
   // 若调整的是当前登录账号所属角色，同步刷新权限缓存（已渲染的按钮需重新进入页面才变化）
-  await usePermissionStore().fetchPermissions(true)
-}
+  await usePermissionStore().fetchPermissions(true);
+};
 
 const handleAssignConfirm = async () => {
-  assignSubmitting.value = true
+  assignSubmitting.value = true;
   try {
-    await submitAssignPermission()
+    await submitAssignPermission();
   } finally {
-    assignSubmitting.value = false
+    assignSubmitting.value = false;
   }
-}
+};
 
 // ===================== 删除 =====================
 const handleDelete = (row: RoleItem) => {
-  ElMessageBox.confirm(`确定删除角色「${row.name}」吗？`, '提示', {
-    confirmButtonText: '确定',
-    cancelButtonText: '取消',
-    type: 'warning',
+  ElMessageBox.confirm(`确定删除角色「${row.name}」吗？`, "提示", {
+    confirmButtonText: "确定",
+    cancelButtonText: "取消",
+    type: "warning",
   })
     .then(async () => {
-      await deleteRole(row.id)
-      ElMessage.success('删除成功')
-      tableRef.value?.reload()
+      await deleteRole(row.id);
+      ElMessage.success("删除成功");
+      tableRef.value?.reload();
     })
-    .catch(() => {})
-}
+    .catch(() => {});
+};
 
 const handleBatchDelete = () => {
-  const rows = (tableRef.value?.getSelectedRows() ?? []) as unknown as RoleItem[]
+  const rows = (tableRef.value?.getSelectedRows() ?? []) as unknown as RoleItem[];
   if (!rows.length) {
-    ElMessage.warning('请先选择要删除的角色')
-    return
+    ElMessage.warning("请先选择要删除的角色");
+    return;
   }
-  ElMessageBox.confirm(`确定删除选中的 ${rows.length} 个角色吗？`, '提示', {
-    confirmButtonText: '确定',
-    cancelButtonText: '取消',
-    type: 'warning',
+  ElMessageBox.confirm(`确定删除选中的 ${rows.length} 个角色吗？`, "提示", {
+    confirmButtonText: "确定",
+    cancelButtonText: "取消",
+    type: "warning",
   })
     .then(async () => {
-      await Promise.all(rows.map((r) => deleteRole(r.id)))
-      ElMessage.success('批量删除成功')
-      tableRef.value?.reload()
+      await Promise.all(rows.map((r) => deleteRole(r.id)));
+      ElMessage.success("批量删除成功");
+      tableRef.value?.reload();
     })
-    .catch(() => {})
-}
+    .catch(() => {});
+};
 </script>
 
 <template>
@@ -265,6 +252,7 @@ const handleBatchDelete = () => {
         :search-columns="searchColumns"
         :init-query="{ pageSize: 10 }"
         row-key="id"
+        fit-viewport
       >
         <template #toolbar>
           <el-button v-permission="'system:role:create'" type="primary" @click="openAdd"
@@ -283,7 +271,7 @@ const handleBatchDelete = () => {
 
         <template #cell-status="{ row }">
           <el-tag :type="row.status === 1 ? 'success' : 'info'">
-            {{ row.status === 1 ? '启用' : '禁用' }}
+            {{ row.status === 1 ? "启用" : "禁用" }}
           </el-tag>
         </template>
 
@@ -344,17 +332,17 @@ const handleBatchDelete = () => {
       <ProDescriptions v-if="detailData" :columns="detailColumns" :data="detailData" :column="4">
         <template #item-status="{ value }">
           <el-tag :type="value === 1 ? 'success' : 'info'">
-            {{ value === 1 ? '启用' : '禁用' }}
+            {{ value === 1 ? "启用" : "禁用" }}
           </el-tag>
         </template>
       </ProDescriptions>
     </ProDialog>
 
-    <!-- 分配权限：菜单树勾选（含按钮权限），保存后按角色派发权限码 -->
+    <!-- 分配权限：平铺 + 虚拟滚动（含按钮权限），保存后按角色派发权限码 -->
     <ProDialog
       v-model="assignVisible"
       :title="`分配权限（${assignRole?.name ?? ''}）`"
-      width="560px"
+      width="640px"
       :confirm-loading="assignSubmitting"
       @confirm="handleAssignConfirm"
     >
@@ -363,7 +351,7 @@ const handleBatchDelete = () => {
         :closable="false"
         show-icon
         class="assign-tip"
-        title="勾选父级会连带勾选其下全部子级（含按钮权限）；取消某个子级后父级自动变为半选"
+        title="树形分区展示，末级权限平铺排列更省空间；保存时会自动补齐上级菜单 id 以保证路由权限生效"
       />
       <el-alert
         v-if="assignRole?.code === 'admin'"
@@ -373,15 +361,7 @@ const handleBatchDelete = () => {
         class="assign-tip"
         title="超级管理员默认拥有全部权限，此处的勾选不影响其权限"
       />
-      <el-tree
-        ref="treeRef"
-        :data="permissionTree"
-        node-key="id"
-        show-checkbox
-        default-expand-all
-        :props="{ label: 'title', children: 'children' }"
-        class="perm-tree"
-      />
+      <AppPermissionList v-model="assignMenuIds" :data="permissionTree" />
     </ProDialog>
   </div>
 </template>
@@ -389,13 +369,5 @@ const handleBatchDelete = () => {
 <style scoped>
 .assign-tip {
   margin-bottom: 12px;
-}
-
-.perm-tree {
-  max-height: 380px;
-  overflow: auto;
-  padding: 4px 8px;
-  border: 1px solid var(--el-border-color-lighter);
-  border-radius: 6px;
 }
 </style>

@@ -77,6 +77,11 @@ export function getPermissionsByRoles(codes: string[]): string[] {
   return getPermissionsByMenuIds([...ids])
 }
 
+/** 按角色名称解析角色编码（忽略已停用的角色），用于把用户管理的角色名映射为登录角色 */
+export function getRoleCodesByNames(names: string[]): string[] {
+  return roles.filter((r) => names.includes(r.name) && r.status === 1).map((r) => r.code)
+}
+
 export async function handleRoleMock(request: Request): Promise<ApiResult | null> {
   const { pathname, searchParams } = new URL(request.url)
 

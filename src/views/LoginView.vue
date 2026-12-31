@@ -14,7 +14,7 @@ const formRef = ref<FormInstance>()
 const loading = ref(false)
 
 const form = reactive({
-  username: 'admin',
+  username: 'zhangsan',
   password: '123456',
 })
 
@@ -97,7 +97,9 @@ const onSubmit = async () => {
         </el-form-item>
       </el-form>
 
-      <p class="login-tip">默认账号：admin / 123456</p>
+      <p class="login-tip">
+        使用「用户管理」中的账号登录（默认密码 123456），如 zhangsan / 123456
+      </p>
     </el-card>
 
     <p class="login-footer">Vue 3 · Element Plus · TypeScript</p>

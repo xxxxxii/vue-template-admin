@@ -16,6 +16,10 @@ export interface PageResult<T> {
 /** 用户实体 */
 export interface UserItem {
   id: number
+  /** 登录名 */
+  username: string
+  /** 登录密码（mock 数据明文存储，仅用于演示） */
+  password: string
   name: string
   email: string
   /** 用户拥有的角色名称集合（一个用户可分配多个角色） */

@@ -54,6 +54,13 @@ const props = withDefaults(
     showFullscreen?: boolean;
     /** 列设置持久化标识，默认使用当前页面地址 */
     columnSettingKey?: string;
+    /**
+     * 表格高度自适应视口：自动计算为「视口高度 - 组件距视口顶部距离 - viewportOffset」，
+     * 窗口尺寸变化与全屏切换时自动重算，表格体填满剩余空间并内部滚动
+     */
+    fitViewport?: boolean;
+    /** fitViewport 模式下的底部预留高度（如页脚、版权栏），仅参与高度计算 */
+    viewportOffset?: number;
   }>(),
   {
     initQuery: () => ({}),
@@ -72,6 +79,8 @@ const props = withDefaults(
     showScreenshot: true,
     showFullscreen: true,
     columnSettingKey: "",
+    fitViewport: false,
+    viewportOffset: 0,
   },
 );
 
@@ -105,6 +114,7 @@ const DENSITY_OPTIONS: Array<{ label: string; value: TableSize }> = [
 
 const tableContainerRef = ref<HTMLElement>();
 const tableBodyRef = ref<HTMLElement>();
+const searchAreaRef = ref<HTMLElement>();
 const isFullscreen = ref(false);
 
 const toggleFullscreen = async () => {
@@ -126,7 +136,125 @@ const exitFullscreen = async () => {
 
 const handleFullscreenChange = () => {
   isFullscreen.value = document.fullscreenElement === tableContainerRef.value;
+  // 退出全屏后重新测量，避免使用全屏期间的高度
+  nextTick(updateFitHeight);
 };
+
+// fitViewport：自动计算高度，使组件底部对齐滚动容器可视底边，页面不出现滚动条
+const fitHeight = ref<number>();
+let fitScrollParent: HTMLElement | null | undefined;
+let fitRafId = 0;
+let fitResizeObserver: ResizeObserver | undefined;
+let fitContextKey = "";
+let fitAdjust = 0;
+
+const getFitScrollParent = (el: HTMLElement): HTMLElement | null => {
+  if (fitScrollParent) return fitScrollParent;
+  let parent = el.parentElement;
+  while (parent) {
+    // html/body 的滚动视为窗口滚动，走无滚动容器分支
+    if (parent === document.documentElement || parent === document.body) return null;
+    const { overflowY } = window.getComputedStyle(parent);
+    // 必须是真实裁剪内容的容器：像 .el-card__body 这类 overflow:auto 但高度随内容
+    // 增长的元素会导致测量形成错误定点
+    if (
+      /(auto|scroll|overlay)/.test(overflowY) &&
+      parent.scrollHeight > parent.clientHeight + 1
+    ) {
+      fitScrollParent = parent;
+      return parent;
+    }
+    parent = parent.parentElement;
+  }
+  // 未找到时不缓存：首帧（100vh 兜底高度）内容必然溢出，届时能命中真实滚动容器
+  return null;
+};
+
+const parsePx = (value: string) => Number.parseFloat(value) || 0;
+
+const updateFitHeight = () => {
+  if (!props.fitViewport || isFullscreen.value) return;
+  const container = tableContainerRef.value;
+  // 隐藏（如 keep-alive 切走）时不测量，避免拿到 0 值
+  if (!container?.isConnected || !container.offsetParent) return;
+
+  const rect = container.getBoundingClientRect();
+  const scroller = getFitScrollParent(container);
+  let visibleBottom: number;
+  let spaceBelow: number;
+
+  if (scroller) {
+    const scrollerRect = scroller.getBoundingClientRect();
+    visibleBottom = scrollerRect.bottom;
+    // 内容真实底边 = 最后一个元素的底边 + 滚动容器自身 padding/border。
+    // 不能用 scrollHeight：内容不足时 scrollHeight == clientHeight，
+    // 会把容器下方空白当作内容，导致高度只缩不涨
+    const last = scroller.lastElementChild as HTMLElement | null;
+    if (last) {
+      const scrollerExtra =
+        parsePx(getComputedStyle(scroller).paddingBottom) +
+        parsePx(getComputedStyle(scroller).borderBottomWidth);
+      const contentBottom = last.getBoundingClientRect().bottom + scrollerExtra;
+      spaceBelow = Math.max(0, contentBottom - rect.bottom);
+    } else {
+      spaceBelow = 0;
+    }
+  } else {
+    visibleBottom = window.innerHeight;
+    const last = document.body?.lastElementChild as HTMLElement | null;
+    const contentBottom = last ? last.getBoundingClientRect().bottom : window.innerHeight;
+    spaceBelow = Math.max(0, contentBottom - rect.bottom);
+  }
+
+  // 测量基准变化（滚动、窗口尺寸、组件位置）时重置校正量
+  const contextKey = `${Math.round(rect.top)}:${Math.round(visibleBottom)}`;
+  if (contextKey !== fitContextKey) {
+    fitContextKey = contextKey;
+    fitAdjust = 0;
+  }
+
+  const next = Math.max(
+    visibleBottom - rect.top - spaceBelow - props.viewportOffset - fitAdjust,
+    160,
+  );
+  fitHeight.value = next;
+
+  // 下一帧校正残余溢出（分页、边框等导致的细微偏差），确保不出现滚动条
+  cancelAnimationFrame(fitRafId);
+  fitRafId = requestAnimationFrame(() => {
+    const parent = getFitScrollParent(container);
+    if (!parent || !props.fitViewport || isFullscreen.value || fitHeight.value === undefined) {
+      return;
+    }
+    const overflow = parent.scrollHeight - parent.clientHeight;
+    if (overflow > 1 && fitHeight.value > 160) {
+      fitAdjust += overflow;
+      fitHeight.value = Math.max(fitHeight.value - overflow, 160);
+    }
+  });
+};
+
+// 搜索区折叠/展开、侧边栏收起、上方内容变化时自动重算
+const setupFitResizeObserver = () => {
+  if (typeof ResizeObserver === "undefined") return;
+  fitResizeObserver?.disconnect();
+  fitResizeObserver = undefined;
+  if (!props.fitViewport) return;
+  fitResizeObserver = new ResizeObserver(() => updateFitHeight());
+  if (tableContainerRef.value) fitResizeObserver.observe(tableContainerRef.value);
+  if (searchAreaRef.value) fitResizeObserver.observe(searchAreaRef.value);
+  if (document.body) fitResizeObserver.observe(document.body);
+};
+
+watch(
+  () => [props.fitViewport, props.viewportOffset] as const,
+  () => {
+    nextTick(() => {
+      updateFitHeight();
+      setupFitResizeObserver();
+    });
+  },
+);
 
 const tableSize = ref<TableSize>("default");
 const columnDrawerVisible = ref(false);
@@ -415,7 +543,15 @@ watch(columnDrawerVisible, (visible) => {
 
 onBeforeUnmount(() => {
   window.clearTimeout(previewTimer);
+  cancelAnimationFrame(fitRafId);
+  fitResizeObserver?.disconnect();
+  fitResizeObserver = undefined;
+  fitScrollParent = undefined;
+  fitContextKey = "";
+  fitAdjust = 0;
   document.removeEventListener("fullscreenchange", handleFullscreenChange);
+  window.removeEventListener("resize", updateFitHeight);
+  window.removeEventListener("scroll", updateFitHeight, { capture: true });
 });
 
 const handleDensityChange = (size: string | number | object) => {
@@ -568,15 +704,32 @@ defineExpose({ reload, getQuery, getSelectedRows, fetchData });
 
 onMounted(() => {
   document.addEventListener("fullscreenchange", handleFullscreenChange);
+  window.addEventListener("resize", updateFitHeight, { passive: true });
+  // capture 捕获内部滚动容器的滚动，保持表格底部始终贴合可视区域
+  window.addEventListener("scroll", updateFitHeight, { passive: true, capture: true });
+  nextTick(() => {
+    updateFitHeight();
+    setupFitResizeObserver();
+  });
   if (props.immediate) fetchData();
 });
 </script>
 
 <template>
-  <div ref="tableContainerRef" class="pro-table">
+  <div
+    ref="tableContainerRef"
+    class="pro-table"
+    :class="{ 'is-fit-viewport': fitViewport }"
+    :style="
+      fitViewport && !isFullscreen && fitHeight !== undefined
+        ? { height: `${fitHeight}px` }
+        : undefined
+    "
+  >
     <!-- 搜索区 -->
     <div
       v-if="searchColumns?.length"
+      ref="searchAreaRef"
       class="pro-table__search"
       :class="{ 'is-actions-inline': searchActionsInline && !searchOverflow }"
     >
@@ -698,6 +851,7 @@ onMounted(() => {
         stripe
         style="width: 100%"
         v-bind="tableProps"
+        :height="fitViewport ? '100%' : undefined"
         @selection-change="handleSelectionChange"
         @header-dragend="handleHeaderDragend"
       >
@@ -885,6 +1039,29 @@ onMounted(() => {
 <style scoped>
 .pro-table__body {
   position: relative;
+}
+
+/* 高度自适应视口：高度由脚本自动测量（首帧以 100vh 兜底，随后内联样式接管） */
+.pro-table.is-fit-viewport {
+  display: flex;
+  flex-direction: column;
+  height: calc(100vh - var(--pro-table-viewport-offset, 0px));
+}
+
+.pro-table.is-fit-viewport > .pro-table__search,
+.pro-table.is-fit-viewport > .pro-table__toolbar,
+.pro-table.is-fit-viewport > .pro-table__footer {
+  flex-shrink: 0;
+}
+
+.pro-table.is-fit-viewport > .pro-table__body {
+  flex: 1;
+  min-height: 0;
+}
+
+.pro-table.is-fit-viewport:fullscreen {
+  height: 100%;
+  padding: 20px;
 }
 
 .pro-table__loading-overlay {
