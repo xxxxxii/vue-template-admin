@@ -10,7 +10,7 @@ export interface SeedData {
   screens: BigScreen[]
 }
 
-/** 基础菜单种子，与 frontend/src/mock/menu.ts 对齐；文档菜单由前端 docs 目录动态生成 */
+/** 基础菜单种子，与 vue-template/src/mock/menu.ts 对齐；文档菜单由前端 docs 目录动态生成 */
 const BASE_MENUS: MenuItem[] = [
   { id: 1, parentId: 0, title: '首页', path: '/dashboard', icon: 'HomeFilled', permission: 'dashboard', type: 'menu', sort: 1, status: 1 },
   { id: 2, parentId: 0, title: '系统管理', path: '/system', icon: 'Setting', permission: '', type: 'catalog', sort: 2, status: 1 },

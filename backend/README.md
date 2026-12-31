@@ -1,6 +1,6 @@
 # vue-template 后端服务
 
-基于 NestJS 12 + TypeORM 的后端，位于仓库 `backend/` 目录，直接对接同级 `frontend/` 前端工程，数据持久化到本地 MySQL。
+基于 NestJS 12 + TypeORM 的后端，位于仓库 `backend/` 目录，直接对接同级 `vue-template/` 前端工程，数据持久化到本地 MySQL。
 
 ## 配置
 
@@ -28,7 +28,7 @@ npm run start:dev      # 开发模式，默认 http://localhost:3000/api
 
 ## 读取前端工程
 
-首次启动（`sys_meta` 中无 `seeded` 标记）时从同级 `../frontend` 读取种子数据写入 MySQL：
+首次启动（`sys_meta` 中无 `seeded` 标记）时从同级 `../vue-template` 读取种子数据写入 MySQL：
 
 - `public/screens.json`：大屏及版本配置初始数据
 - `docs/**/*.md`：按前端 `src/utils/documentation.ts` 的 slug / 标题规则生成「文档中心」菜单
@@ -49,8 +49,8 @@ npm run start:dev      # 开发模式，默认 http://localhost:3000/api
 | 大屏 | `GET/POST /big-screens`、`PUT /big-screens`、`GET /big-screens/display`、`PUT/DELETE /big-screens/:id`、`PUT /big-screens/:id/versions/:version/publish`、`PUT .../enable` |
 | 状态 | `GET /health`（含 MySQL 连接与各表数量） |
 
-错误码与字段详见 `../frontend/docs/api-contract.md` 和 `../frontend/docs/big-screen-api.md`。
+错误码与字段详见 `../vue-template/docs/api-contract.md` 和 `../vue-template/docs/big-screen-api.md`。
 
 ## 前端联调
 
-`frontend/.env.development` 已设置为 `VITE_USE_MOCK=false`、`VITE_API_BASE_URL=http://localhost:3000/api`、`VITE_BIG_SCREEN_MODE=remote`。后端已开启 CORS；顶栏 Mock 开关仍可切回前端 Mock（其请求走 `/api` 本地中间件）。
+`vue-template/.env.development` 已设置为 `VITE_USE_MOCK=false`、`VITE_API_BASE_URL=http://localhost:3000/api`、`VITE_BIG_SCREEN_MODE=remote`。后端已开启 CORS；顶栏 Mock 开关仍可切回前端 Mock（其请求走 `/api` 本地中间件）。

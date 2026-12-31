@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# 同时启动 frontend 前端与 backend 后端开发服务
+# 同时启动 vue-template 前端与 backend 后端开发服务
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 BACKEND_DIR="$ROOT_DIR/backend"
-FRONTEND_DIR="$ROOT_DIR/frontend"
+FRONTEND_DIR="$ROOT_DIR/vue-template"
 
 if [ ! -d "$BACKEND_DIR" ] || [ ! -d "$FRONTEND_DIR" ]; then
-  echo "未找到 backend 或 frontend 目录：$ROOT_DIR" >&2
+  echo "未找到 backend 或 vue-template 目录：$ROOT_DIR" >&2
   exit 1
 fi
 

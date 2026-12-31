@@ -10,7 +10,7 @@ import { RoleEntity } from './entities/role.entity'
 import { UserEntity } from './entities/user.entity'
 import { createSeed } from './seed-data'
 
-/** 首次启动时从 frontend 前端工程读取数据并写入 MySQL */
+/** 首次启动时从 vue-template 前端工程读取数据并写入 MySQL */
 @Injectable()
 export class SeedService implements OnModuleInit {
   private readonly logger = new Logger(SeedService.name)

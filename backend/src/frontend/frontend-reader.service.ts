@@ -5,7 +5,7 @@ import { join, resolve } from 'node:path'
 import type { BigScreen, MenuItem } from '../common/types'
 
 /**
- * 直接读取同级 frontend 前端工程的静态资料和文档，
+ * 直接读取同级 vue-template 前端工程的静态资料和文档，
  * 保证后端的菜单、文档中心和大屏初始数据与前端保持一致。
  */
 @Injectable()
@@ -15,7 +15,7 @@ export class FrontendReaderService {
 
   constructor() {
     this.frontendDir = resolve(
-      process.env.FRONTEND_PROJECT_DIR ?? join(__dirname, '../../../frontend'),
+      process.env.FRONTEND_PROJECT_DIR ?? join(__dirname, '../../../vue-template'),
     )
     if (!existsSync(this.frontendDir)) {
       this.logger.warn(`未找到前端工程目录：${this.frontendDir}，将使用空的前端种子数据`)
