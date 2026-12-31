@@ -31,6 +31,8 @@ export default {
   'layout.toDark': '切换到暗黑模式',
   'layout.toLight': '切换到亮色模式',
   'layout.settings': '系统配置',
+  'layout.fullscreen': '全屏',
+  'layout.exitFullscreen': '退出全屏',
   'layout.mockOn': '已启用 Mock 数据，刷新或重新查询后生效',
   'layout.mockOff': '已切换为真实接口，刷新或重新查询后生效',
 

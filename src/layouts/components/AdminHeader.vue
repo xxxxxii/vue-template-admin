@@ -61,6 +61,9 @@ const isDark = useDark({
 })
 const toggleDark = useToggle(isDark)
 
+// 全屏：切换整个页面的浏览器全屏状态
+const { isFullscreen, toggle: toggleFullscreen } = useFullscreen()
+
 // 运行时 Mock 开关（仅开发环境可见），选择持久化到 localStorage
 const isDev = import.meta.env.DEV
 const mockEnabled = ref(shouldUseMock())
@@ -128,6 +131,15 @@ const toggleMock = (val: string | number | boolean) => {
       >
         <el-icon v-if="isDark"><Sunny /></el-icon>
         <el-icon v-else><Moon /></el-icon>
+      </button>
+      <button
+        class="icon-btn"
+        type="button"
+        :aria-label="isFullscreen ? t('layout.exitFullscreen') : t('layout.fullscreen')"
+        @click="toggleFullscreen()"
+      >
+        <el-icon v-if="isFullscreen"><Aim /></el-icon>
+        <el-icon v-else><FullScreen /></el-icon>
       </button>
       <el-dropdown>
         <span class="user-info">

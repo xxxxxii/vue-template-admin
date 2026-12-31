@@ -35,6 +35,8 @@ const en: Record<MessageKey, string> = {
   'layout.toDark': 'Switch to dark mode',
   'layout.toLight': 'Switch to light mode',
   'layout.settings': 'Settings',
+  'layout.fullscreen': 'Fullscreen',
+  'layout.exitFullscreen': 'Exit fullscreen',
   'layout.mockOn': 'Mock data enabled. Refresh or query again to apply.',
   'layout.mockOff': 'Switched to real API. Refresh or query again to apply.',
 

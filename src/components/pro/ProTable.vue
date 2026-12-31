@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import {
+  ArrowLeft,
+  ArrowRight,
   Camera,
   Check,
   FullScreen,
@@ -157,10 +159,7 @@ const getFitScrollParent = (el: HTMLElement): HTMLElement | null => {
     const { overflowY } = window.getComputedStyle(parent);
     // 必须是真实裁剪内容的容器：像 .el-card__body 这类 overflow:auto 但高度随内容
     // 增长的元素会导致测量形成错误定点
-    if (
-      /(auto|scroll|overlay)/.test(overflowY) &&
-      parent.scrollHeight > parent.clientHeight + 1
-    ) {
+    if (/(auto|scroll|overlay)/.test(overflowY) && parent.scrollHeight > parent.clientHeight + 1) {
       fitScrollParent = parent;
       return parent;
     }
@@ -918,6 +917,9 @@ onMounted(() => {
         :page-sizes="pageSizes"
         :total="total"
         layout="total, sizes, prev, pager, next, jumper"
+        :prev-icon="ArrowLeft"
+        :next-icon="ArrowRight"
+        :teleported="!isFullscreen"
         @size-change="handleSizeChange"
         @current-change="handleCurrentChange"
       />
