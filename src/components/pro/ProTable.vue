@@ -890,7 +890,10 @@ onMounted(() => {
 
       <div v-if="loading" class="pro-table__loading-overlay" role="status" aria-live="polite">
         <slot name="loading">
-          <el-icon class="is-loading"><Loading /></el-icon>
+          <div class="pro-table__loading-inner">
+            <el-icon class="is-loading"><Loading /></el-icon>
+            <span class="pro-table__loading-text">加载中…</span>
+          </div>
         </slot>
       </div>
 
@@ -1077,6 +1080,22 @@ onMounted(() => {
   background-color: color-mix(in srgb, var(--el-bg-color) 62%, transparent);
   backdrop-filter: blur(2px);
   color: var(--el-color-primary);
+}
+
+.pro-table__loading-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.pro-table__loading-inner .el-icon {
+  font-size: 32px;
+}
+
+.pro-table__loading-text {
+  font-size: 13px;
+  color: var(--el-text-color-secondary);
 }
 
 .pro-table__resize-guide {
